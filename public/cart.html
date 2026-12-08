@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopEasy - Cart</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .page-title { font-size: 1.8rem; margin-bottom: 18px; }
+
+    .cart-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .cart-list { display: flex; flex-direction: column; gap: 14px; }
+    .cart-item {
+      display: grid;
+      grid-template-columns: 90px 1fr auto;
+      gap: 16px;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.06);
+    }
+    .cart-item img {
+      width: 90px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #e5e7eb;
+    }
+    .ci-name { font-weight: 700; }
+    .ci-name:hover { color: var(--pink); }
+    .ci-price { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .ci-right { text-align: right; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .ci-total {
+      font-weight: 800;
+      font-size: 1.1rem;
+      background: var(--grad-warm);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .qty-box button {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: #ede9fe;
+      color: var(--primary-dark);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-box button:hover { background: var(--primary); color: #fff; }
+    .qty-box span { min-width: 38px; text-align: center; font-weight: 700; }
+    .remove-btn {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .remove-btn:hover { background: var(--danger); color: #fff; }
+
+    .summary {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.12);
+      position: sticky;
+      top: 90px;
+    }
+    .summary h2 { margin-bottom: 14px; font-size: 1.2rem; }
+    .sum-row { display: flex; justify-content: space-between; padding: 6px 0; color: var(--muted); }
+    .sum-row.total {
+      border-top: 2px dashed var(--border);
+      margin-top: 8px;
+      padding-top: 12px;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+    .summary label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 0.9rem; }
+    .summary textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+    .summary textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    }
+    .summary .btn { margin-top: 14px; }
+    .login-note { margin-top: 10px; font-size: 0.85rem; color: var(--orange); font-weight: 600; }
+
+    .empty-cart {
+      text-align: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 50px 20px;
+    }
+    .empty-cart h2 { margin-bottom: 8px; }
+    .empty-cart p { color: var(--muted); margin-bottom: 18px; }
+
+    @media (max-width: 800px) {
+      .cart-layout { grid-template-columns: 1fr; }
+      .summary { position: static; }
+    }
+    @media (max-width: 520px) {
+      .cart-item { grid-template-columns: 70px 1fr; }
+      .cart-item img { width: 70px; height: 64px; }
+      .ci-right { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container">
+    <h1 class="page-title">Your Cart</h1>
+    <div id="cartRoot"></div>
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script>
+    const root = document.getElementById('cartRoot');
+
+    function render() {
+      const items = Cart.items;
+
+      if (items.length === 0) {
+        root.innerHTML = `
+          <div class="empty-cart">
+            <h2>Your cart is empty</h2>
+            <p>Looks like you have not added anything yet.</p>
+            <a href="/" class="btn">Start Shopping</a>
+          </div>`;
+        return;
+      }
+
+      const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+      const count = items.reduce((s, i) => s + i.quantity, 0);
+
+      root.innerHTML = `
+        <div class="cart-layout">
+          <div class="cart-list">
+            ${items.map((i) => `
+              <div class="cart-item">
+                <a href="/product.html?id=${i.productId}">
+                  <img src="${escapeHtml(i.image)}" alt="${escapeHtml(i.name)}" />
+                </a>
+                <div>
+                  <a class="ci-name" href="/product.html?id=${i.productId}">${escapeHtml(i.name)}</a>
+                  <div class="ci-price">${money(i.price)} each</div>
+                  <div class="qty-box">
+                    <button data-act="minus" data-id="${i.productId}" type="button">&minus;</button>
+                    <span>${i.quantity}</span>
+                    <button data-act="plus" data-id="${i.productId}" type="button">+</button>
+                  </div>
+                </div>
+                <div class="ci-right">
+                  <div class="ci-total">${money(i.price * i.quantity)}</div>
+                  <button class="remove-btn" data-act="remove" data-id="${i.productId}" type="button">Remove</button>
+                </div>
+              </div>`).join('')}
+          </div>
+
+          <aside class="summary">
+            <h2>Order Summary</h2>
+            <div class="sum-row"><span>Items (${count})</span><span>${money(subtotal)}</span></div>
+            <div class="sum-row"><span>Delivery</span><span style="color:var(--success);font-weight:700">Free</span></div>
+            <div class="sum-row total"><span>Total</span><span>${money(subtotal)}</span></div>
+
+            <label for="address">Delivery address</label>
+            <textarea id="address" placeholder="House no, street, city..."></textarea>
+
+            <button class="btn btn-block" id="placeBtn" type="button">Place Order</button>
+            ${Auth.token ? '' : '<p class="login-note">You need to login before placing an order.</p>'}
+          </aside>
+        </div>`;
+    }
+
+    root.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+
+      const id = Number(btn.dataset.id);
+      const items = Cart.items;
+      const item = items.find((i) => i.productId === id);
+      if (!item) return;
+
+      if (btn.dataset.act === 'plus') {
+        if (item.quantity < item.stock) item.quantity++;
+        else toast('Only ' + item.stock + ' available', true);
+      } else if (btn.dataset.act === 'minus') {
+        if (item.quantity > 1) item.quantity--;
+      } else if (btn.dataset.act === 'remove') {
+        Cart.save(items.filter((i) => i.productId !== id));
+        render();
+        return;
+      }
+
+      Cart.save(items);
+      render();
+    });
+
+    root.addEventListener('click', async (e) => {
+      if (e.target.id !== 'placeBtn') return;
+
+      if (!Auth.token) {
+        toast('Please login first', true);
+        setTimeout(() => (location.href = '/login.html'), 900);
+        return;
+      }
+
+      const address = document.getElementById('address').value.trim();
+      if (!address) {
+        toast('Please enter your delivery address', true);
+        return;
+      }
+
+      const btn = e.target;
+      btn.disabled = true;
+      btn.textContent = 'Placing order...';
+
+      try {
+        const result = await api('/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            address,
+            items: Cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+          }),
+        });
+        Cart.save([]);
+        toast('Order #' + result.orderId + ' placed successfully!');
+        setTimeout(() => (location.href = '/orders.html'), 1200);
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Place Order';
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
